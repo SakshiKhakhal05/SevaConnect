@@ -1,13 +1,17 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import pool from "./db.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import pool from "./db.js";
+
 const app = express();
+app.use(cors());
+app.use(express.json());
+
+// Check who is sending the request
 function requireLogin(req, res, next) {
   const token = req.headers.authorization?.split(" ")[1];
-
   try {
     req.user = jwt.verify(token, process.env.JWT_SECRET);
     next();
@@ -15,13 +19,19 @@ function requireLogin(req, res, next) {
     res.status(401).json({ error: "Please log in" });
   }
 }
-app.use(cors());
-app.use(express.json());
+
+// Allow only operators
+function requireOperator(req, res, next) {
+  if (req.user.role !== "operator") {
+    return res.status(403).json({ error: "Operators only" });
+  }
+  next();
+}
 
 app.get("/api/health", (req, res) => {
   res.json({ ok: true });
 });
-console.log("Database URL loaded:", Boolean(process.env.DATABASE_URL));
+
 app.get("/api/db-test", async (req, res) => {
   try {
     const result = await pool.query("SELECT NOW()");
@@ -31,6 +41,7 @@ app.get("/api/db-test", async (req, res) => {
     res.status(500).json({ error: "Database not connected" });
   }
 });
+
 app.get("/api/services", async (req, res) => {
   try {
     const result = await pool.query("SELECT * FROM services ORDER BY id");
@@ -40,6 +51,7 @@ app.get("/api/services", async (req, res) => {
     res.status(500).json({ error: "Could not load services" });
   }
 });
+
 app.get("/api/services/:id/documents", async (req, res) => {
   try {
     const result = await pool.query(
@@ -52,6 +64,7 @@ app.get("/api/services/:id/documents", async (req, res) => {
     res.status(500).json({ error: "Could not load documents" });
   }
 });
+
 app.post("/api/register", async (req, res) => {
   const { name, email, password } = req.body ?? {};
 
@@ -74,6 +87,7 @@ app.post("/api/register", async (req, res) => {
     res.status(500).json({ error: "Could not register" });
   }
 });
+
 app.post("/api/login", async (req, res) => {
   const { email, password } = req.body ?? {};
 
@@ -96,18 +110,23 @@ app.post("/api/login", async (req, res) => {
       process.env.JWT_SECRET,
       { expiresIn: "1d" }
     );
-
     res.json({ token, name: user.name, role: user.role });
   } catch (error) {
     console.error(error.message);
     res.status(500).json({ error: "Could not log in" });
   }
 });
+
 app.post("/api/appointments", requireLogin, async (req, res) => {
   const { serviceId, date, time } = req.body ?? {};
 
   if (!serviceId || !date || !time) {
     return res.status(400).json({ error: "Choose service, date and time" });
+  }
+
+  const slot = new Date(`${date}T${time}:00+05:30`);
+  if (!(slot > new Date())) {
+    return res.status(400).json({ error: "Choose a future date and time" });
   }
 
   try {
@@ -125,6 +144,7 @@ app.post("/api/appointments", requireLogin, async (req, res) => {
     res.status(500).json({ error: "Could not book" });
   }
 });
+
 app.get("/api/appointments", requireLogin, async (req, res) => {
   try {
     const result = await pool.query(
@@ -143,12 +163,6 @@ app.get("/api/appointments", requireLogin, async (req, res) => {
     res.status(500).json({ error: "Could not load requests" });
   }
 });
-function requireOperator(req, res, next) {
-  if (req.user.role !== "operator") {
-    return res.status(403).json({ error: "Operators only" });
-  }
-  next();
-}
 
 app.get("/api/operator/appointments", requireLogin, requireOperator, async (req, res) => {
   try {
@@ -183,6 +197,8 @@ app.patch("/api/operator/appointments/:id", requireLogin, requireOperator, async
     res.status(400).json({ error: "Could not update status" });
   }
 });
+
+console.log("Database URL loaded:", Boolean(process.env.DATABASE_URL));
 app.listen(5000, () => {
   console.log("Server running on port 5000");
 });

@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-function Login({ onLogin }) {
+function Login({ onLogin, t }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -18,14 +18,14 @@ function Login({ onLogin }) {
       .catch(() => setError("Server not reachable"));
   }
 
-  const box = "w-full rounded-full border-2 border-green-900 bg-white px-4 py-3";
+  const box = "w-full rounded-full border bg-white px-4 py-3";
 
   return (
-    <form onSubmit={handleSubmit} className="mb-4 space-y-3">
-      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" className={box} />
-      <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" className={box} />
-      <button className="w-full rounded-full bg-green-900 py-3 text-white">Log in</button>
-      <p className="text-red-700">{error}</p>
+    <form onSubmit={handleSubmit} className="space-y-3">
+      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("Email")} className={box} />
+      <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t("Password")} className={box} />
+      <button className="w-full rounded-full bg-green-800 py-3 text-white">{t("Log in")}</button>
+      <p className="text-red-700">{t(error)}</p>
     </form>
   );
 }
