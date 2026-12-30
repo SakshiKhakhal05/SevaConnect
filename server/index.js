@@ -3,7 +3,18 @@ import express from "express";
 import cors from "cors";
 import pool from "./db.js";
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 const app = express();
+function requireLogin(req, res, next) {
+  const token = req.headers.authorization?.split(" ")[1];
+
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    next();
+  } catch {
+    res.status(401).json({ error: "Please log in" });
+  }
+}
 app.use(cors());
 app.use(express.json());
 
@@ -61,6 +72,75 @@ app.post("/api/register", async (req, res) => {
     }
     console.error(error.message);
     res.status(500).json({ error: "Could not register" });
+  }
+});
+app.post("/api/login", async (req, res) => {
+  const { email, password } = req.body ?? {};
+
+  if (!email || !password) {
+    return res.status(400).json({ error: "Enter email and password" });
+  }
+
+  try {
+    const result = await pool.query("SELECT * FROM users WHERE email = $1", [
+      email.toLowerCase(),
+    ]);
+    const user = result.rows[0];
+
+    if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+      return res.status(401).json({ error: "Wrong email or password" });
+    }
+
+    const token = jwt.sign(
+      { id: user.id, role: user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" }
+    );
+
+    res.json({ token, name: user.name, role: user.role });
+  } catch (error) {
+    console.error(error.message);
+    res.status(500).json({ error: "Could not log in" });
+  }
+});
+app.post("/api/appointments", requireLogin, async (req, res) => {
+  const { serviceId, date, time } = req.body ?? {};
+
+  if (!serviceId || !date || !time) {
+    return res.status(400).json({ error: "Choose service, date and time" });
+  }
+
+  try {
+    const result = await pool.query(
+      `INSERT INTO appointments (user_id, service_id, slot_date, slot_time)
+       VALUES ($1, $2, $3, $4) RETURNING id`,
+      [req.user.id, serviceId, date, time]
+    );
+    res.status(201).json({ reference: `SC-${result.rows[0].id}` });
+  } catch (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({ error: "Slot already taken" });
+    }
+    console.error(error.message);
+    res.status(500).json({ error: "Could not book" });
+  }
+});
+app.get("/api/appointments", requireLogin, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT a.id, s.name, a.status,
+              to_char(a.slot_date, 'DD Mon YYYY') AS date,
+              to_char(a.slot_time, 'HH24:MI') AS time
+       FROM appointments a
+       JOIN services s ON s.id = a.service_id
+       WHERE a.user_id = $1
+       ORDER BY a.slot_date, a.slot_time`,
+      [req.user.id]
+    );
+    res.json(result.rows);
+  } catch (error) {
+    console.error(error.message);
+    res.status(500).json({ error: "Could not load requests" });
   }
 });
 app.listen(5000, () => {

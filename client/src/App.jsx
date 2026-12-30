@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-
+import Login from "./Login.jsx";
+import Book from "./Book.jsx";
 function App() {
   const [services, setServices] = useState([]);
   const [message, setMessage] = useState("Loading...");
@@ -7,7 +8,7 @@ function App() {
   const [selectedId, setSelectedId] = useState(null);
   const [documents, setDocuments] = useState([]);
   const [ticked, setTicked] = useState([]);
-
+    const [user, setUser] = useState(null);
   // Load the services when the page appears
   useEffect(() => {
     fetch("http://localhost:5000/api/services")
@@ -53,7 +54,16 @@ function App() {
   return (
     <main className="mx-auto min-h-screen max-w-md bg-green-50 px-4 py-6 text-green-900">
       <h1 className="mb-4 text-3xl font-bold">SevaConnect</h1>
-
+            {user ? (
+        <div className="mb-4 flex items-center justify-between">
+          <p>Hello, {user.name}</p>
+          <button onClick={() => setUser(null)} className="underline">
+            Log out
+          </button>
+        </div>
+      ) : (
+        <Login onLogin={setUser} />
+      )}
       <input
         value={search}
         onChange={(e) => setSearch(e.target.value)}
@@ -93,6 +103,11 @@ function App() {
                 <p className="font-semibold">
                   Missing: {documents.length - ticked.length}
                 </p>
+              )}
+                            {user ? (
+                <Book serviceId={service.id} token={user.token} />
+              ) : (
+                <p>Log in to book an appointment.</p>
               )}
             </div>
           )}
