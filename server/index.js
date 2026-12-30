@@ -143,6 +143,46 @@ app.get("/api/appointments", requireLogin, async (req, res) => {
     res.status(500).json({ error: "Could not load requests" });
   }
 });
+function requireOperator(req, res, next) {
+  if (req.user.role !== "operator") {
+    return res.status(403).json({ error: "Operators only" });
+  }
+  next();
+}
+
+app.get("/api/operator/appointments", requireLogin, requireOperator, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT a.id, u.name AS customer, s.name AS service, a.status,
+              to_char(a.slot_date, 'DD Mon YYYY') AS date,
+              to_char(a.slot_time, 'HH24:MI') AS time
+       FROM appointments a
+       JOIN users u ON u.id = a.user_id
+       JOIN services s ON s.id = a.service_id
+       ORDER BY a.slot_date, a.slot_time`
+    );
+    res.json(result.rows);
+  } catch (error) {
+    console.error(error.message);
+    res.status(500).json({ error: "Could not load bookings" });
+  }
+});
+
+app.patch("/api/operator/appointments/:id", requireLogin, requireOperator, async (req, res) => {
+  try {
+    const result = await pool.query(
+      "UPDATE appointments SET status = $1 WHERE id = $2 RETURNING id",
+      [req.body?.status, req.params.id]
+    );
+    if (!result.rows.length) {
+      return res.status(404).json({ error: "Booking not found" });
+    }
+    res.json({ message: "Updated" });
+  } catch (error) {
+    console.error(error.message);
+    res.status(400).json({ error: "Could not update status" });
+  }
+});
 app.listen(5000, () => {
   console.log("Server running on port 5000");
 });
