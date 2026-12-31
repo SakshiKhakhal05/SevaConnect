@@ -4,7 +4,7 @@ import cors from "cors";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import pool from "./db.js";
-
+import assistant from "./assistant.js";
 const SLOTS = ["10:00", "11:00", "12:00", "14:00", "15:00"];
 
 const app = express();
@@ -210,7 +210,7 @@ app.patch("/api/operator/appointments/:id", requireLogin, requireOperator, async
     res.status(400).json({ error: "Could not update status" });
   }
 });
-
+app.post("/api/assistant", assistant);
 app.listen(5000, () => {
   console.log("Server running on port 5000");
 });

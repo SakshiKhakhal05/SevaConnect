@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Reminder from "./Reminder.jsx";
 import { translate } from "./lang.js";
 
 const icons = {
@@ -114,8 +115,11 @@ function MyRequests({ token, lang }) {
     <div className="mx-auto max-w-5xl">
       <section className={`${band} -mt-6 bg-[#ECEAFB] py-10 text-center shadow-[0_0_0_100vmax_#ECEAFB]`}>
         <h2 className="text-3xl font-bold">{say("My Applications", "मेरे आवेदन")}</h2>
-        <p className="text-[#77788A]">{say("Track and manage all your service applications.", "अपने सभी आवेदनों की स्थिति देखें।")}</p>
-        <div className="mx-auto mt-6 grid max-w-xl grid-cols-3 gap-3">
+        <p className="mb-6 text-[#77788A]">{say("Track and manage all your service applications.", "अपने सभी आवेदनों की स्थिति देखें।")}</p>
+
+        <Reminder token={token} lang={lang} />
+
+        <div className="mx-auto grid max-w-xl grid-cols-3 gap-3">
           {summary.map(([label, value, color]) => (
             <div key={label} className="rounded-2xl bg-white p-4 shadow-sm">
               <p className={`text-3xl font-bold ${color}`}>{value}</p>
