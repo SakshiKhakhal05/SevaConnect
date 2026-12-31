@@ -5,6 +5,8 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import pool from "./db.js";
 
+const SLOTS = ["10:00", "11:00", "12:00", "14:00", "15:00"];
+
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -32,16 +34,6 @@ app.get("/api/health", (req, res) => {
   res.json({ ok: true });
 });
 
-app.get("/api/db-test", async (req, res) => {
-  try {
-    const result = await pool.query("SELECT NOW()");
-    res.json(result.rows[0]);
-  } catch (error) {
-    console.error(error.message);
-    res.status(500).json({ error: "Database not connected" });
-  }
-});
-
 app.get("/api/services", async (req, res) => {
   try {
     const result = await pool.query("SELECT * FROM services ORDER BY id");
@@ -62,6 +54,27 @@ app.get("/api/services/:id/documents", async (req, res) => {
   } catch (error) {
     console.error(error.message);
     res.status(500).json({ error: "Could not load documents" });
+  }
+});
+
+// Booked times for one date
+app.get("/api/slots", async (req, res) => {
+  const { date } = req.query;
+  if (!date) {
+    return res.status(400).json({ error: "Choose a date" });
+  }
+
+  try {
+    const result = await pool.query(
+      `SELECT to_char(slot_time, 'HH24:MI') AS time
+       FROM appointments
+       WHERE slot_date = $1 AND status <> 'Cancelled'`,
+      [date]
+    );
+    res.json(result.rows.map((row) => row.time));
+  } catch (error) {
+    console.error(error.message);
+    res.status(500).json({ error: "Could not load slots" });
   }
 });
 
@@ -120,7 +133,7 @@ app.post("/api/login", async (req, res) => {
 app.post("/api/appointments", requireLogin, async (req, res) => {
   const { serviceId, date, time } = req.body ?? {};
 
-  if (!serviceId || !date || !time) {
+  if (!serviceId || !date || !SLOTS.includes(time)) {
     return res.status(400).json({ error: "Choose service, date and time" });
   }
 
@@ -198,7 +211,6 @@ app.patch("/api/operator/appointments/:id", requireLogin, requireOperator, async
   }
 });
 
-console.log("Database URL loaded:", Boolean(process.env.DATABASE_URL));
 app.listen(5000, () => {
   console.log("Server running on port 5000");
 });
