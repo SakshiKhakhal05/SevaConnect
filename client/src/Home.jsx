@@ -1,3 +1,5 @@
+import Enquiry from "./Enquiry.jsx";
+
 // Confirm these details with the centre owner before going live
 const centre = {
   name: "Ganpati eMitra, Sikar",
@@ -95,6 +97,8 @@ function Home({ services, category, setCategory, openService, openRequests, say,
             </div>
           );
         })}
+
+        <Enquiry say={say} />
       </section>
 
       <section className={`${band} bg-white shadow-[0_0_0_100vmax_#ffffff]`}>
