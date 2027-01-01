@@ -1,9 +1,14 @@
+// Confirm with the owner that this number is on WhatsApp
+const phone = "9694439240";
+
 function Header({ lang, setLang, user, page = "home", goTo, logInOrOut, isHome, search, setSearch, services, openService, serviceName, icon }) {
   const say = (en, hi) => (lang === "hi" ? hi : en);
   const isOperator = user?.role === "operator";
+  const query = search.trim();
   const matches = services.filter((s) =>
-    `${s.name} ${s.name_hi || ""}`.toLowerCase().includes(search.toLowerCase())
+    `${s.name} ${s.name_hi || ""}`.toLowerCase().includes(query.toLowerCase())
   );
+  const whatsapp = `https://wa.me/91${phone}?text=${encodeURIComponent(`Hello, do you provide this service: ${query}?`)}`;
   const openRequests = () => goTo(user ? "requests" : "login");
 
   // Go to Home, then scroll to a section
@@ -59,12 +64,23 @@ function Header({ lang, setLang, user, page = "home", goTo, logInOrOut, isHome, 
               <path d="m20 20-3.5-3.5" />
             </svg>
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={say("Search a service", "सेवा खोजें")} aria-label={say("Search a service", "सेवा खोजें")} className="h-14 w-full rounded-xl border border-slate-200 bg-white pr-5 pl-12 shadow-sm focus:border-[#383477] focus:outline-none" />
-            {search && (
+
+            {query && (
               <div className="absolute z-10 mt-2 max-h-72 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
                 {matches.map((s) => (
                   <button key={s.id} onClick={() => openService(s)} className="block w-full px-5 py-3 text-left hover:bg-indigo-50">{icon(s)} {serviceName(s)}</button>
                 ))}
-                {matches.length === 0 && <p className="px-5 py-3 text-[#77788A]">{say("No service found", "कोई सेवा नहीं मिली")}</p>}
+
+                {services.length > 0 && matches.length === 0 && (
+                  <div className="p-5 text-center">
+                    <p className="font-semibold">{say(`“${query}” isn’t listed here.`, `“${query}” यहाँ सूची में नहीं है।`)}</p>
+                    <p className="text-sm text-[#77788A]">{say("Ask the centre if they provide it.", "केंद्र से पूछें कि यह सेवा मिलती है या नहीं।")}</p>
+                    <div className="mt-3 flex flex-wrap justify-center gap-2 text-sm font-semibold">
+                      <a href={whatsapp} target="_blank" rel="noreferrer" className="rounded-xl bg-emerald-700 px-4 py-2 text-white">💬 {say("Ask on WhatsApp", "WhatsApp पर पूछें")}</a>
+                      <a href={`tel:${phone}`} className="rounded-xl bg-[#383477] px-4 py-2 text-white">📞 {say("Call", "कॉल करें")}</a>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
