@@ -30,6 +30,7 @@ export default async function assistant(req, res) {
               d.name AS document, d.why, d.how_to_get
        FROM services s
        LEFT JOIN required_documents d ON d.service_id = s.id
+              WHERE s.is_active
        ORDER BY s.id, d.id`
     );
 

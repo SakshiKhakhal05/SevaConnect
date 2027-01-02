@@ -5,6 +5,8 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import pool from "./db.js";
 import assistant from "./assistant.js";
+import manage from "./manage.js";
+
 const SLOTS = ["10:00", "11:00", "12:00", "14:00", "15:00"];
 
 const app = express();
@@ -30,13 +32,15 @@ function requireOperator(req, res, next) {
   next();
 }
 
+app.use("/api/operator/services", requireLogin, requireOperator, manage);
+
 app.get("/api/health", (req, res) => {
   res.json({ ok: true });
 });
 
 app.get("/api/services", async (req, res) => {
   try {
-    const result = await pool.query("SELECT * FROM services ORDER BY id");
+    const result = await pool.query("SELECT * FROM services WHERE is_active ORDER BY id");
     res.json(result.rows);
   } catch (error) {
     console.error(error.message);
@@ -143,11 +147,17 @@ app.post("/api/appointments", requireLogin, async (req, res) => {
   }
 
   try {
+    // Books only if the service is not hidden
     const result = await pool.query(
       `INSERT INTO appointments (user_id, service_id, slot_date, slot_time)
-       VALUES ($1, $2, $3, $4) RETURNING id`,
+       SELECT $1::int, id, $3::date, $4::time FROM services
+       WHERE id = $2 AND is_active
+       RETURNING id`,
       [req.user.id, serviceId, date, time]
     );
+    if (!result.rows.length) {
+      return res.status(404).json({ error: "Service not available" });
+    }
     res.status(201).json({ reference: `SC-${result.rows[0].id}` });
   } catch (error) {
     if (error.code === "23505") {
@@ -210,7 +220,9 @@ app.patch("/api/operator/appointments/:id", requireLogin, requireOperator, async
     res.status(400).json({ error: "Could not update status" });
   }
 });
+
 app.post("/api/assistant", assistant);
+
 app.listen(5000, () => {
   console.log("Server running on port 5000");
 });

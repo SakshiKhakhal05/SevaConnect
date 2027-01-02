@@ -5,7 +5,7 @@ import Footer from "./Footer.jsx";
 import Login from "./Login.jsx";
 import ServiceDetail from "./ServiceDetail.jsx";
 import MyRequests from "./MyRequests.jsx";
-import Dashboard from "./Dashboard.jsx";
+import OperatorPanel from "./OperatorPanel.jsx";
 import { translate } from "./lang.js";
 
 const fallbackCategory = { "Exam form": "Education", "Bill payment": "Payments" };
@@ -17,6 +17,7 @@ const categoryHindi = {
   Payments: "भुगतान",
   Other: "अन्य",
 };
+// Used when the operator has not picked an icon
 const icons = {
   "Residence certificate": "🏠",
   "Income certificate": "💰",
@@ -47,7 +48,7 @@ function App() {
   const t = (text) => translate(lang, text);
   const say = (en, hi) => (lang === "hi" ? hi : en);
   const serviceName = (s) => (lang === "hi" && s.name_hi ? s.name_hi : t(s.name));
-  const icon = (s) => icons[s.name] || "📄";
+  const icon = (s) => s.icon || icons[s.name] || "📄";
   const categoryOf = (s) => s.category || fallbackCategory[s.name] || "Other";
   const categoryName = (c) => say(c, categoryHindi[c] || c);
   const fee = (s) =>
@@ -59,6 +60,7 @@ function App() {
     else localStorage.removeItem("user");
   }, [user]);
 
+  // Reload the services whenever the page or user changes
   useEffect(() => {
     fetch("http://localhost:5000/api/services")
       .then((res) => {
@@ -70,7 +72,7 @@ function App() {
         setMessage("");
       })
       .catch(() => setMessage("Could not load services"));
-  }, []);
+  }, [page, user]);
 
   function openService(service) {
     setMessage("");
@@ -120,7 +122,7 @@ function App() {
       </div>
     );
   } else if (isOperator) {
-    content = <Dashboard token={user.token} />;
+    content = <OperatorPanel token={user.token} />;
   } else if (page === "requests" && user) {
     content = <MyRequests token={user.token} lang={lang} />;
   } else if (selected) {
